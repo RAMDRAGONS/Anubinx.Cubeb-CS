@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Cubeb</RootNamespace>
+    <TargetFramework>net8.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);SYSLIB1054;CA1401</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Label="NuGet">
+    <Authors>Anubinx</Authors>
+    <Company>Anubinx</Company>
+    <Copyright>Copyright (c) 2026 Anubinx</Copyright>
+    <Product>Anubinx.Cubeb-CS</Product>
+    <PackageId>Anubinx.Cubeb-CS</PackageId>
+    <Description>C# bindings for cubeb, Mozilla's cross-platform audio library, with native libraries for Windows, Linux and macOS.</Description>
+    <PackageTags>cubeb;audio</PackageTags>
+    <PackageReleaseNotes>Automated release.</PackageReleaseNotes>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://anubinx.dev/anubis/Cubeb-CS</PackageProjectUrl>
+    <PackageReadmeFile>README_nuget.md</PackageReadmeFile>
+    <RepositoryUrl>https://anubinx.dev/anubis/Cubeb-CS</RepositoryUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\README_nuget.md" Pack="true" PackagePath="\" />
+    <None Include="$(MSBuildThisFileDirectory)..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)..\native\win-x64\cubeb.dll" Rid="win-x64" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)..\native\win-arm64\cubeb.dll" Rid="win-arm64" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)..\native\linux-x64\libcubeb.so" Rid="linux-x64" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)..\native\linux-arm64\libcubeb.so" Rid="linux-arm64" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)..\native\osx-x64\libcubeb.dylib" Rid="osx-x64" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)..\native\osx-arm64\libcubeb.dylib" Rid="osx-arm64" />
+    <None Include="@(NativeLibrary)" Pack="true" PackagePath="runtimes/%(Rid)/native" />
+  </ItemGroup>
+
+  <!-- A package without one of its native libraries would only fail once an app loads it on that platform. -->
+  <Target Name="CheckNativeLibraries" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('%(NativeLibrary.FullPath)')" Text="Missing native library %(NativeLibrary.FullPath). Run the Build Native workflow first." />
+  </Target>
+
+</Project>

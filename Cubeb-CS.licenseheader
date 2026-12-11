@@ -1,0 +1,13 @@
+extensions: .cs
+// Copyright (c) Anubinx. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+extensions:  .xml .config .xsd
+<!--
+Copyright (c) Anubinx. Licensed under the MIT Licence.
+See the LICENCE file in the repository root for full licence text.
+-->
+
+extensions: .py .rsp
+# Copyright (c) Anubinx. Licensed under the MIT Licence.
+# See the LICENCE file in the repository root for full licence text.

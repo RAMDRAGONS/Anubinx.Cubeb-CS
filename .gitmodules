@@ -1,0 +1,3 @@
+[submodule "External/cubeb"]
+	path = External/cubeb
+	url = https://github.com/mozilla/cubeb.git
