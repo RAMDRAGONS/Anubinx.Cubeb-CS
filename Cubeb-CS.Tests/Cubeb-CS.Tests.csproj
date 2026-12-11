@@ -19,7 +19,7 @@
 
   <!-- The tests load the native library built for this machine by External/build.sh. -->
   <ItemGroup>
-    <None Include="..\native\$(NETCoreSdkRuntimeIdentifier)\*cubeb*" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="..\native\$(NETCoreSdkPortableRuntimeIdentifier)\*cubeb*" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
 </Project>
