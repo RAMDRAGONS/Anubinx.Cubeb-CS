@@ -49,7 +49,8 @@ rm -rf "$build_dir" "$install_dir"
 # LAZY_LOAD_LIBS makes the Linux backends load PulseAudio, ALSA, JACK and sndio when they are
 # initialized, so the library starts on systems that lack some of them. The bundled speex resampler
 # avoids depending on a system speexdsp.
-cmake -S cubeb -B "$build_dir" "${extra_flags[@]}" "${platform_flags[@]}" \
+# macOS ships bash 3.2, where expanding an empty array under set -u fails, hence the ${a[@]+...} form.
+cmake -S cubeb -B "$build_dir" ${extra_flags[@]+"${extra_flags[@]}"} ${platform_flags[@]+"${platform_flags[@]}"} \
     -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
     -DCMAKE_INSTALL_LIBDIR=lib \
     -DBUILD_SHARED_LIBS=ON \
