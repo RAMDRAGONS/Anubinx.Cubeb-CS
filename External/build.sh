@@ -46,11 +46,20 @@ esac
 
 rm -rf "$build_dir" "$install_dir"
 
+cubeb_cs_cmake="$PWD/cubeb-cs/cubeb-cs.cmake"
+
+# Git Bash on Windows only converts whole arguments that are paths, not a path inside a -D value.
+if command -v cygpath > /dev/null; then
+    cubeb_cs_cmake=$(cygpath -m "$cubeb_cs_cmake")
+fi
+
+# cubeb-cs.cmake adds the Cubeb-CS additions in cubeb-cs/ to the library.
 # LAZY_LOAD_LIBS makes the Linux backends load PulseAudio, ALSA, JACK and sndio when they are
 # initialized, so the library starts on systems that lack some of them. The bundled speex resampler
 # avoids depending on a system speexdsp.
 # macOS ships bash 3.2, where expanding an empty array under set -u fails, hence the ${a[@]+...} form.
 cmake -S cubeb -B "$build_dir" ${extra_flags[@]+"${extra_flags[@]}"} ${platform_flags[@]+"${platform_flags[@]}"} \
+    -DCMAKE_PROJECT_cubeb_INCLUDE="$cubeb_cs_cmake" \
     -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
     -DCMAKE_INSTALL_LIBDIR=lib \
     -DBUILD_SHARED_LIBS=ON \

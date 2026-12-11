@@ -19,51 +19,61 @@ repository_root = pathlib.Path(__file__).resolve().parents[1]
 csproj_root = repository_root / "Cubeb-CS"
 
 cubeb_include = repository_root / "External" / "cubeb" / "include"
-input_header = "cubeb/cubeb.h"
-output_file = csproj_root / "Cubeb" / "ClangSharp" / "cubeb.g.cs"
+cubeb_cs_include = repository_root / "External" / "cubeb-cs"
+output_directory = csproj_root / "Cubeb" / "ClangSharp"
 
-command = [
-    "dotnet", "tool", "run", "ClangSharpPInvokeGenerator",
-    "--header-file", csproj_root / "cubeb-license-header.txt",
 
-    "--config",
-    "codegen=latest",
-    "types=unix",
+def get_command(file_directory, input_header, output_file, license_header):
+    return [
+        "dotnet", "tool", "run", "ClangSharpPInvokeGenerator",
+        "--header-file", license_header,
 
-    "--generate",
-    "macro-bindings",
-    "funcs-with-body=false",
+        "--config",
+        "codegen=latest",
+        "types=unix",
 
-    # Builtin headers come from the system compiler's include path instead.
-    "--no-resource-directory-detection",
+        "--generate",
+        "macro-bindings",
+        "funcs-with-body=false",
 
-    "--file-directory", cubeb_include,
-    "--file", input_header,
-    "--include-directory", cubeb_include,
-    # Stands in for the cubeb_export.h that cubeb's CMake build generates.
-    "--include-directory", csproj_root / "include",
-    "--namespace", "Cubeb",
-    "--library-path", "cubeb",
-    "--method-class-name", "Libcubeb",
-    "--output", output_file,
+        # Builtin headers come from the system compiler's include path instead.
+        "--no-resource-directory-detection",
 
-    "--remap",
-    "void*=IntPtr",
-    "char=byte",
-    # long is 32 bits on Windows and 64 bits elsewhere, which only CLong models.
-    "long=CLong",
-    "unsigned long=CULong",
-    # The log callback is variadic, which C# function pointers cannot express.
-    "cubeb_log_callback=IntPtr",
-    "cubeb_devid=IntPtr",
-    # Frees the name for the overload in Libcubeb.cs that returns a managed string.
-    "cubeb_get_backend_id=Unsafe_cubeb_get_backend_id",
+        "--file-directory", file_directory,
+        "--file", input_header,
+        "--include-directory", cubeb_include,
+        "--include-directory", cubeb_cs_include,
+        # Stands in for the cubeb_export.h that cubeb's CMake build generates.
+        "--include-directory", csproj_root / "include",
+        "--namespace", "Cubeb",
+        "--library-path", "cubeb",
+        "--method-class-name", "Libcubeb",
+        "--output", output_file,
 
-    "--with-type",
-    "*=int",
+        "--remap",
+        "void*=IntPtr",
+        "char=byte",
+        # long is 32 bits on Windows and 64 bits elsewhere, which only CLong models.
+        "long=CLong",
+        "unsigned long=CULong",
+        # The log callback is variadic, which C# function pointers cannot express.
+        "cubeb_log_callback=IntPtr",
+        "cubeb_devid=IntPtr",
+        # Frees the name for the overload in Libcubeb.cs that returns a managed string.
+        "cubeb_get_backend_id=Unsafe_cubeb_get_backend_id",
 
-    "--define-macro",
-    "CUBEB_EXPORT=",
+        "--with-type",
+        "*=int",
+
+        "--define-macro",
+        "CUBEB_EXPORT=",
+    ]
+
+
+# cubeb_cs.h declares the additions that External/cubeb-cs builds into the library.
+headers = [
+    (cubeb_include, "cubeb/cubeb.h", output_directory / "cubeb.g.cs", csproj_root / "cubeb-license-header.txt"),
+    (cubeb_cs_include, "cubeb_cs.h", output_directory / "cubeb_cs.g.cs", csproj_root / "cubeb-cs-license-header.txt"),
 ]
 
 
@@ -86,21 +96,22 @@ def fix_layout_constants(text):
 
 
 def main():
-    result = subprocess.run(command)
-    if result.returncode != 0:
-        sys.exit(result.returncode)
+    for file_directory, input_header, output_file, license_header in headers:
+        result = subprocess.run(get_command(file_directory, input_header, output_file, license_header))
+        if result.returncode != 0:
+            sys.exit(result.returncode)
 
-    text = fix_layout_constants(output_file.read_text(encoding="utf-8"))
-    output_file.write_text(text, encoding="utf-8")
+        text = fix_layout_constants(output_file.read_text(encoding="utf-8"))
+        output_file.write_text(text, encoding="utf-8")
 
-    # Every exported function must make it into the bindings.
-    header = (cubeb_include / input_header).read_text(encoding="utf-8")
-    exported = re.findall(r"CUBEB_EXPORT\s+[\w\s\*]+?\b(cubeb_\w+)\s*\(", header)
-    missing = [name for name in exported if f"{name}(" not in text]
+        # Every exported function must make it into the bindings.
+        header = (file_directory / input_header).read_text(encoding="utf-8")
+        exported = re.findall(r"CUBEB_EXPORT\s+[\w\s\*]+?\b(cubeb_\w+)\s*\(", header)
+        missing = [name for name in exported if f"{name}(" not in text]
 
-    if missing:
-        print("Functions missing from the generated bindings:", *missing)
-        sys.exit(1)
+        if missing:
+            print("Functions missing from the generated bindings:", *missing)
+            sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ C# bindings for [cubeb](https://github.com/mozilla/cubeb), Mozilla's cross-platf
 The bindings mirror the C API in the `Cubeb` namespace, with the functions in the `Libcubeb` class. Functions that take strings also have overloads for managed strings, and `cubeb_get_backend_id` returns one.
 
 - Callbacks are unmanaged function pointers, so they are static methods marked `[UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]`. The data callback takes and returns `CLong`, as C `long` is 32 bits on Windows and 64 bits elsewhere.
-- `cubeb_set_log_callback` takes its callback as an `IntPtr`, because cubeb's log callback is variadic, which C# can't implement.
+- cubeb's log callback is variadic, which C# can't implement, so `cubeb_set_log_callback` takes it as an `IntPtr`. Use `cubeb_cs_set_log_callback` instead: the library includes it to format each message and pass it to a callback taking a `byte*` string. Unlike `cubeb_set_log_callback`, it replaces a callback set before.
 - On Windows, every thread that calls cubeb must have COM initialized in the multithreaded apartment. Threads created by .NET are, but UI threads usually are not, so call cubeb from a thread of your own.
 
 ## Platform support

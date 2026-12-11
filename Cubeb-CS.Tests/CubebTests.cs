@@ -18,6 +18,8 @@ namespace Cubeb.Tests
         private static long _framesRequested;
         private static long _largestRequest;
         private static int _drained;
+        private static int _logMessages;
+        private static int _emptyLogMessages;
 
         [Test]
         public void BackendNamesIncludeThePlatformBackend()
@@ -130,6 +132,60 @@ namespace Cubeb.Tests
             }
         }
 
+        [Test]
+        public void LogCallbackReceivesFormattedMessages()
+        {
+            _logMessages = 0;
+            _emptyLogMessages = 0;
+
+            Assert.That(cubeb_cs_set_log_callback(cubeb_log_level.CUBEB_LOG_NORMAL, &LogCallback), Is.EqualTo(CUBEB_OK));
+            // A second callback replaces the first, where cubeb_set_log_callback refuses to.
+            Assert.That(cubeb_cs_set_log_callback(cubeb_log_level.CUBEB_LOG_VERBOSE, &LogCallback), Is.EqualTo(CUBEB_OK));
+
+            try
+            {
+                // Backends log the lifetime of their streams.
+                cubeb* context = InitContext();
+                cubeb_stream* stream = null;
+
+                cubeb_stream_params parameters = new()
+                {
+                    format = cubeb_sample_format.CUBEB_SAMPLE_FLOAT32NE,
+                    rate = 48000,
+                    channels = Channels,
+                    layout = CUBEB_LAYOUT_STEREO,
+                    prefs = cubeb_stream_prefs.CUBEB_STREAM_PREF_NONE,
+                };
+
+                int result = cubeb_stream_init(context, &stream, "Cubeb-CS log test", IntPtr.Zero, null, IntPtr.Zero, &parameters,
+                                               parameters.rate / 10, &DataCallback, &StateCallback, IntPtr.Zero);
+
+                if (result == CUBEB_OK)
+                {
+                    cubeb_stream_destroy(stream);
+                }
+
+                cubeb_destroy(context);
+
+                if (result != CUBEB_OK)
+                {
+                    Assert.Ignore($"No output device could be opened ({result}).");
+                }
+
+                SpinWait.SpinUntil(() => Volatile.Read(ref _logMessages) > 0, TimeSpan.FromSeconds(5));
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(Volatile.Read(ref _logMessages), Is.GreaterThan(0));
+                    Assert.That(Volatile.Read(ref _emptyLogMessages), Is.Zero);
+                });
+            }
+            finally
+            {
+                Assert.That(cubeb_cs_set_log_callback(cubeb_log_level.CUBEB_LOG_DISABLED, null), Is.EqualTo(CUBEB_OK));
+            }
+        }
+
         private static cubeb* InitContext()
         {
             cubeb* context;
@@ -162,6 +218,12 @@ namespace Cubeb.Tests
             while (frames > largest && Interlocked.CompareExchange(ref _largestRequest, frames, largest) != largest);
 
             return frameCount;
+        }
+
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+        private static void LogCallback(byte* message)
+        {
+            Interlocked.Increment(ref string.IsNullOrEmpty(PtrToStringUTF8(message)) ? ref _emptyLogMessages : ref _logMessages);
         }
 
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
